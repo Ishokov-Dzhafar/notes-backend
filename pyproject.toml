@@ -32,6 +32,9 @@ test = [
     "pytest==9.2.0",
     "httpx==0.29.0",
 ]
+mutation = [
+    "mutmut==3.9.0",
+]
 
 [tool.setuptools]
 py-modules = ["main"]
@@ -39,3 +42,7 @@ py-modules = ["main"]
 [tool.setuptools.packages.find]
 include = ["app", "app.*"]
 namespaces = false
+
+[tool.mutmut]
+source_paths = ["app/"]
+pytest_add_cli_args_test_selection = ["tests/"]
