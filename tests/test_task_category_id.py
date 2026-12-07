@@ -153,6 +153,75 @@ def test_two_tasks_same_category(client, check):
     )
 
 
+# TC-017 (EC-01, EC-02): created task keeps its title, is not completed, and has an id.
+def test_created_task_title_completed_and_id(client, check):
+    category_id = _make_category(client)
+    for case, payload in (
+        ("without category", {"title": "Plain"}),
+        ("with category", {"title": "Linked", "category_id": category_id}),
+    ):
+        body = client.post("/tasks", json=payload).json()
+        check(f"TC-017 {case} title", payload["title"], body.get("title"))
+        check(f"TC-017 {case} completed", False, body.get("completed"))
+        check(f"TC-017 {case} id is non-empty string", True, isinstance(body.get("id"), str) and body["id"] != "")
+    listed = client.get("/tasks").json()
+    check("TC-017 GET titles", ["Plain", "Linked"], [t["title"] for t in listed])
+    check("TC-017 GET completed", [False, False], [t["completed"] for t in listed])
+
+
+# TC-018 (EC-02): any existing category is accepted, not only the first or the last.
+def test_create_task_with_each_of_several_categories(client, check):
+    ids = [_make_category(client, name) for name in ("A", "B", "C")]
+    statuses = []
+    linked = []
+    for category_id in ids:
+        response = client.post("/tasks", json={"title": "T", "category_id": category_id})
+        statuses.append(response.status_code)
+        linked.append(response.json().get("category_id"))
+    check("TC-018 EC-02 statuses", [201, 201, 201], statuses)
+    check("TC-018 EC-02 linked ids", ids, linked)
+    check("TC-018 EC-02 GET ids", ids, [t["category_id"] for t in client.get("/tasks").json()])
+
+
+# TC-019 (EC-03): 404 for unknown id when there are no categories at all, body exact.
+def test_create_task_unknown_category_without_any_category(client, check):
+    response = client.post("/tasks", json={"title": "Orphan", "category_id": "x"})
+    check("TC-019 EC-03 status", 404, response.status_code)
+    check("TC-019 EC-03 body", {"detail": "Category not found"}, response.json())
+
+
+# TC-020 (EC-06): "" is rejected with 404 also when no category exists.
+def test_create_task_empty_category_id_without_any_category(client, check):
+    response = client.post("/tasks", json={"title": "Empty", "category_id": ""})
+    check("TC-020 EC-06 status", 404, response.status_code)
+    check("TC-020 EC-06 body", {"detail": "Category not found"}, response.json())
+
+
+# TC-021 (EC-03): matching is exact, a prefix or different case of a real id is unknown.
+def test_create_task_category_id_must_match_exactly(client, check):
+    category_id = _make_category(client)
+    statuses = [
+        client.post("/tasks", json={"title": "T", "category_id": value}).status_code
+        for value in (category_id[:-1], category_id.upper() + "x", category_id + " ")
+    ]
+    check("TC-021 EC-03 statuses for near-miss ids", [404, 404, 404], statuses)
+    check("TC-021 EC-03 no task created", [], client.get("/tasks").json())
+
+
+# TC-022 (contract GET filter): ?category_id= returns only tasks linked to that id, exact keys.
+def test_list_filter_by_category_id(client, check):
+    a = _make_category(client, "A")
+    b = _make_category(client, "B")
+    client.post("/tasks", json={"title": "ta", "category_id": a})
+    client.post("/tasks", json={"title": "tb", "category_id": b})
+    client.post("/tasks", json={"title": "tn"})
+    items = client.get("/tasks", params={"category_id": a}).json()
+    check("TC-022 filter titles", ["ta"], [t["title"] for t in items])
+    check("TC-022 filter keys", [{"id", "title", "completed", "category_id"}], [set(t) for t in items])
+    check("TC-022 unknown id gives []", [], client.get("/tasks", params={"category_id": "nope"}).json())
+    check("TC-022 no param gives all", ["ta", "tb", "tn"], [t["title"] for t in client.get("/tasks").json()])
+
+
 # TC-005 (AC: ORM column): nullable string column named category_id, no foreign key.
 def test_task_orm_category_id_column(check):
     columns = TaskORM.__table__.columns
