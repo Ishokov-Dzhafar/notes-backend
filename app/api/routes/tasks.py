@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,18 +16,26 @@ def task_orm_to_model(task_orm: TaskORM) -> TaskSchema:
         id=task_orm.id,
         title=task_orm.title,
         completed=task_orm.completed,
+        category_id=task_orm.category_id,
     )
 
 
 @router.get("/tasks")
-def read_tasks(db: Session = Depends(get_db)) -> list[TaskSchema]:
-    tasks_from_db = db.scalars(select(TaskORM)).all()
+def read_tasks(category_id: str | None = None, db: Session = Depends(get_db)) -> list[TaskSchema]:
+    query = select(TaskORM)
+    if category_id is not None:
+        query = query.where(TaskORM.category_id == category_id)
+    tasks_from_db = db.scalars(query).all()
     return [task_orm_to_model(task) for task in tasks_from_db]
 
 
 @router.post("/tasks", status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreateSchema, db: Session = Depends(get_db)) -> TaskSchema:
-    new_task = TaskORM(title=payload.title, completed=False)
+    from app.api.routes.categories import categories
+
+    if payload.category_id is not None and not any(c.id == payload.category_id for c in categories):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    new_task = TaskORM(title=payload.title, completed=False, category_id=payload.category_id)
     db.add(new_task)
     db.commit()
     return task_orm_to_model(new_task)
