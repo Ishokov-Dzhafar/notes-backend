@@ -57,6 +57,7 @@ def test_postgres_startup_and_committed_task(postgres_client):
         "id": task["id"],
         "title": "PostgreSQL integration",
         "completed": False,
+        "category_id": None,
     }
 
     # A separate connection must see the commit made by the request session.

@@ -31,6 +31,16 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture
+def check():
+    """Assertion helper reporting case, expected and actual."""
+
+    def _check(case, expected, actual):
+        assert actual == expected, f"{case}: expected {expected!r}, actual {actual!r}"
+
+    return _check
+
+
+@pytest.fixture
 def client(monkeypatch):
     engine = create_engine(
         "sqlite://",
