@@ -1,8 +1,9 @@
-from fastapi import APIRouter, status, Depends
+from fastapi import APIRouter, status, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.models.category import CategoryORM
 from app.models.task import TaskORM
 from app.schemas.task import TaskSchema, TaskCreateSchema, TaskUpdateSchema
 
@@ -16,6 +17,7 @@ def task_orm_to_model(task_orm: TaskORM) -> TaskSchema:
         id=task_orm.id,
         title=task_orm.title,
         completed=task_orm.completed,
+        category_id=task_orm.category_id,
     )
 
 
@@ -27,7 +29,9 @@ def read_tasks(db: Session = Depends(get_db)) -> list[TaskSchema]:
 
 @router.post("/tasks", status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreateSchema, db: Session = Depends(get_db)) -> TaskSchema:
-    new_task = TaskORM(title=payload.title, completed=False)
+    if payload.category_id is not None and db.get(CategoryORM, payload.category_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    new_task = TaskORM(title=payload.title, completed=False, category_id=payload.category_id)
     db.add(new_task)
     db.commit()
     return task_orm_to_model(new_task)

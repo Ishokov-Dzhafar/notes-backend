@@ -14,7 +14,7 @@ def test_create_and_list_task(client):
     assert response.status_code == 201
     task = response.json()
     assert str(UUID(task["id"])) == task["id"]
-    assert task == {"id": task["id"], "title": "Portfolio", "completed": False}
+    assert task == {"id": task["id"], "title": "Portfolio", "completed": False, "category_id": None}
     assert client.get("/tasks").json() == [task]
 
 
