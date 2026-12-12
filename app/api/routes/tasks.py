@@ -46,6 +46,10 @@ def update_task(task_id: str, new_task: TaskUpdateSchema, db: Session = Depends(
     task = db.get(TaskORM, task_id)
     if task is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if new_task.category_id is not None and db.get(CategoryORM, new_task.category_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    if "category_id" in new_task.model_fields_set:
+        task.category_id = new_task.category_id
     if new_task.title is not None:
         task.title = new_task.title
     if new_task.completed is not None:
