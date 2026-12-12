@@ -22,7 +22,8 @@ def test_task_title_is_required(client):
     assert client.post("/tasks", json={}).status_code == 422
 
 
-@pytest.mark.parametrize("method", ["patch", "delete"])
+# PATCH variant replaced by tests/test_patch_task.py (task 003); DELETE is task 005.
+@pytest.mark.parametrize("method", ["delete"])
 def test_existing_task_lookup_failure_is_preserved(client, method):
     # The original lookup passes a SQL expression to Session.get(). Fix separately.
     task = client.post("/tasks", json={"title": "Portfolio"}).json()

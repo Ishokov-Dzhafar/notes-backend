@@ -42,14 +42,16 @@ def get_task_by_id(task_id: str, db: Session = Depends(get_db)) -> TaskORM | Non
 
 
 @router.patch("/tasks/{task_id}")
-def update_task(task_id: str, new_task: TaskUpdateSchema, db: Session = Depends(get_db)):
-    task = get_task_by_id(task_id, db)
-    if task is not None:
-        if new_task.title is not None:
-            task.title = new_task.title
-        if new_task.completed is not None:
-            task.completed = new_task.completed
-        db.commit()
+def update_task(task_id: str, new_task: TaskUpdateSchema, db: Session = Depends(get_db)) -> TaskSchema:
+    task = db.get(TaskORM, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    if new_task.title is not None:
+        task.title = new_task.title
+    if new_task.completed is not None:
+        task.completed = new_task.completed
+    db.commit()
+    return task_orm_to_model(task)
 
 
 @router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
