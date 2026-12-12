@@ -37,10 +37,6 @@ def create_task(payload: TaskCreateSchema, db: Session = Depends(get_db)) -> Tas
     return task_orm_to_model(new_task)
 
 
-def get_task_by_id(task_id: str, db: Session = Depends(get_db)) -> TaskORM | None:
-    return db.get(TaskORM, TaskORM.id == task_id)
-
-
 @router.patch("/tasks/{task_id}")
 def update_task(task_id: str, new_task: TaskUpdateSchema, db: Session = Depends(get_db)) -> TaskSchema:
     task = db.get(TaskORM, task_id)
@@ -60,6 +56,8 @@ def update_task(task_id: str, new_task: TaskUpdateSchema, db: Session = Depends(
 
 @router.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id: str, db: Session = Depends(get_db)):
-    task = get_task_by_id(task_id, db)
+    task = db.get(TaskORM, task_id)
+    if task is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     db.delete(task)
     db.commit()
