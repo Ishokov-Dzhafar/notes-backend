@@ -46,3 +46,6 @@ namespaces = false
 [tool.mutmut]
 source_paths = ["app/", "main.py"]
 pytest_add_cli_args_test_selection = ["tests/"]
+
+[tool.factory.llm]
+providers = ["claude", "codex"]
